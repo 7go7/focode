@@ -1,5 +1,5 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
   binaryTargets = ["native", "debian-openssl-3.0.x", "linux-musl-openssl-3.0.x"]
 }
 
@@ -9,46 +9,58 @@ datasource db {
 }
 
 model User {
-  id        Int       @id @default(autoincrement())
-  email     String    @unique
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
   password  String
   name      String
-  role      String    @default("EDITOR") // ADMIN or EDITOR
-  createdAt DateTime  @default(now())
-  
-  // Relations
+  role      String   @default("EDITOR")
+  createdAt DateTime @default(now())
+
   articlesCreated Article[] @relation("CreatedBy")
   articlesEdited  Article[] @relation("EditedBy")
 }
 
 model Article {
-  id        Int      @id @default(autoincrement())
-  slug      String   @unique
-  title     String
-  image     String?  // Main cover image
-  summary   String?  // Short text for grid view
-  html      String   // Full content
-  category  String   @default("NEWS") // "NEWS", "REPORT", "STATEMENT"
-  published Boolean  @default(true)
-  date      String?  // Display date string
+  id          Int       @id @default(autoincrement())
+  slug        String    @unique
+  title       String
+  image       String?
+  summary     String?
+  html        String
+  category    String    @default("NEWS")
+  published   Boolean   @default(true)
+  date        String?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  publishedAt DateTime? 
-  
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  authorId Int?
+  author   User? @relation("CreatedBy", fields: [authorId], references: [id])
 
-  // Audit Logs (Transparency)
-  authorId       Int?
-  author         User? @relation("CreatedBy", fields: [authorId], references: [id])
-  
   lastEditedById Int?
   editor         User? @relation("EditedBy", fields: [lastEditedById], references: [id])
+
+  @@index([published, category, createdAt])
+  @@index([authorId, updatedAt])
+}
+
+model ContactMessage {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String
+  message   String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@index([createdAt])
+  @@index([readAt])
 }
 
 model Session {
   sid    String   @id
-  sess   Json     // The library expects 'sess', not 'data'
-  expire DateTime // The library expects 'expire', not 'expiresAt'
+  sess   Json
+  expire DateTime
 
-  @@map("session") // Forces the table name to be lowercase "session"
+  @@index([expire])
+  @@map("session")
 }

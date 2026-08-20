@@ -1,16 +1,18 @@
-FROM node:20
+FROM node:20-bookworm-slim
 
+ENV NODE_ENV=production
+ENV PUPPETEER_SKIP_DOWNLOAD=true
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install
+RUN npm ci --omit=dev && npm cache clean --force
 
-COPY . .
+COPY --chown=node:node . .
+RUN npx prisma generate \
+    && mkdir -p /app/public/uploads \
+    && chown -R node:node /app/public/uploads
 
-# Generate Prisma Client
-RUN npx prisma generate
-
+USER node
 EXPOSE 3000
 
-# Wait for DB, migrate, seed, then start
-CMD npx prisma db push && node server.js
+CMD ["sh", "-c", "npx prisma migrate deploy && exec node server.js"]

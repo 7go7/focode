@@ -1,25 +1,42 @@
-version: '3.8'
-
 services:
   app:
     build: .
     ports:
-      - "3000:3000"
+      - "${APP_PORT:-3000}:3000"
     environment:
-      - DATABASE_URL=postgresql://admin:e_eql_pi_eql_3@db:5432/focode_db
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-focode}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-focode}"
+      SESSION_SECRET: "${SESSION_SECRET:?set SESSION_SECRET}"
+      TRUST_PROXY: "${TRUST_PROXY:-0}"
     depends_on:
-      - db
-    restart: always
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads_data:/app/public/uploads
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   db:
     image: postgres:15-alpine
     environment:
-      - POSTGRES_USER=admin
-      - POSTGRES_PASSWORD=e_eql_pi_eql_3
-      - POSTGRES_DB=focode_db
+      POSTGRES_USER: "${POSTGRES_USER:-focode}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_DB:-focode}"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    restart: always
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-focode} -d ${POSTGRES_DB:-focode}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   postgres_data:
+  uploads_data:
