@@ -1,10 +1,19 @@
 {
   "name": "focode",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "FOCODE website and CMS",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "test": "node --check server.js && node --check seed.js && node --check scripts/rotate-admin.js",
+    "db:migrate": "prisma migrate deploy",
+    "db:push": "prisma db push",
+    "prisma:generate": "prisma generate",
+    "seed": "node seed.js",
+    "admin:rotate": "node scripts/rotate-admin.js"
+  },
+  "prisma": {
+    "seed": "node seed.js"
   },
   "keywords": [],
   "author": "",
